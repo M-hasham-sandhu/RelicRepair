@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/RelicRepair/Scenes/Workshop.unity
+    guid: d837917a950532a468c7d50768d05097
   m_configObjects: {}

@@ -1,0 +1,5 @@
+Kenney UI Pack 2.0 - Kenney (kenney.nl)
+Source: https://kenney.nl/assets/ui-pack
+Archive mirror: https://opengameart.org/content/ui-pack
+License: CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+Selected PNGs used by Relic Repair. Names changed for resource lookup.
