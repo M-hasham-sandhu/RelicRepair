@@ -37,6 +37,49 @@ namespace RelicRepair
         private Texture2D greyButton;
         private Texture2D yellowButton;
         private Texture2D checkMark;
+        private readonly Texture2D[] previews = new Texture2D[ArtifactCatalog.Levels.Length];
+        private readonly Texture2D[] silhouettes = new Texture2D[ArtifactCatalog.Levels.Length];
+        private GUIStyle artifactName;
+
+        internal MuseumHud()
+        {
+            const int size = 48;
+            for (int i = 0; i < previews.Length; i++)
+            {
+                var artifact = ArtifactCatalog.Levels[i];
+                var colors = new Color32[size * size];
+                var shapes = new Color32[colors.Length];
+                for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = 2f * (x + .5f) / size - 1f;
+                    float v = 2f * (y + .5f) / size - 1f;
+                    if (!ArtifactCatalog.Contains(artifact.Outline, u, v)) continue;
+                    int pixel = y * size + x;
+                    colors[pixel] = ArtifactCatalog.Finish(artifact, u, v);
+                    shapes[pixel] = new Color32(64, 79, 87, 255);
+                }
+                previews[i] = MakeThumbnail(size, colors);
+                silhouettes[i] = MakeThumbnail(size, shapes);
+            }
+        }
+
+        private static Texture2D MakeThumbnail(int size, Color32[] pixels)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
+        internal void Release()
+        {
+            foreach (Texture2D texture in previews) Object.Destroy(texture);
+            foreach (Texture2D texture in silhouettes) Object.Destroy(texture);
+        }
 
         internal void Begin()
         {
@@ -49,6 +92,8 @@ namespace RelicRepair
             title = Style(GUI.skin.label, 29, Paper, true);
             subtitle = Style(GUI.skin.label, 15, Paper, true);
             detail = Style(GUI.skin.label, 12, Muted, false);
+            artifactName = Style(GUI.skin.label, 12, Ink, true);
+            artifactName.wordWrap = true;
             button = Style(GUI.skin.button, 13, Paper, true);
             button.border = new RectOffset(10, 10, 10, 10);
             card = new GUIStyle(button);
@@ -84,10 +129,12 @@ namespace RelicRepair
                         selected = index;
                     var itemText = available ? Ink : new Color(.23f, .28f, .31f);
                     var status = index < completed ? "Restored" : available ? "Ready to restore" : "Locked";
-                    Label(new Rect(x + 8, y + 5, 142, 22), $"{index + 1:00}  {ArtifactCatalog.Levels[index].Name}", detail, itemText);
-                    Label(new Rect(x + 8, y + 24, 143, 20), status, detail, itemText);
+                    GUI.DrawTexture(new Rect(x + 5, y + 4, 37, 37),
+                        index < completed ? previews[index] : silhouettes[index], ScaleMode.ScaleToFit);
+                    Label(new Rect(x + 42, y + 1, 111, 31), ArtifactCatalog.Levels[index].Name, artifactName, itemText);
+                    Label(new Rect(x + 42, y + 28, 90, 17), status, detail, itemText);
                     if (index < completed && checkMark != null)
-                        GUI.DrawTexture(new Rect(x + 132, y + 26, 13, 13), checkMark, ScaleMode.ScaleToFit);
+                        GUI.DrawTexture(new Rect(x + 134, y + 30, 13, 13), checkMark, ScaleMode.ScaleToFit);
                 }
             }
 
@@ -95,7 +142,7 @@ namespace RelicRepair
             return selected;
         }
 
-        internal Action Workshop(int level, int percent, bool complete, Brush selected, bool hasPrecisionDirt)
+        internal Action Workshop(int level, int percent, bool complete, Brush selected, int precisionRemaining, bool brushBlocked)
         {
             var artifact = ArtifactCatalog.Levels[level];
             Draw(new Rect(0, 0, LayoutWidth, WorkshopTop), Background);
@@ -116,8 +163,15 @@ namespace RelicRepair
             }
             else
             {
-                GUI.Label(new Rect(22, 489, 316, 24),
-                    hasPrecisionDirt ? "Blue deposits need the Detail brush." : "Drag across the artifact to clean it.", detail);
+                string instruction = "Drag across the artifact to clean it.";
+                if (precisionRemaining > 0)
+                {
+                    instruction = selected == Brush.Detail
+                        ? "Drag over the striped deposits."
+                        : "Use Detail to lift striped deposits.";
+                    if (brushBlocked) instruction = "Tool blocked. Switch to Detail.";
+                }
+                Label(new Rect(22, 489, 316, 24), instruction, detail, brushBlocked ? Mint : Muted);
                 if (Press(new Rect(20, 518, 100, 40), "Detail", Panel, selected == Brush.Detail)) return Action.Detail;
                 if (Press(new Rect(130, 518, 100, 40), "Standard", Panel, selected == Brush.Standard)) return Action.Standard;
                 if (Press(new Rect(240, 518, 100, 40), "Wide", Panel, selected == Brush.Wide)) return Action.Wide;

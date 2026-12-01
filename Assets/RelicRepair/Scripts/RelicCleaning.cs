@@ -21,6 +21,7 @@ namespace RelicRepair
         private readonly bool[] cleared = new bool[Size * Size];
         private readonly bool[] precisionOnly = new bool[Size * Size];
         private int precisionRemaining;
+        private float brushBlockedUntil;
         private MuseumHud.Brush brush = MuseumHud.Brush.Standard;
         private int level;
         private int completed;
@@ -65,6 +66,7 @@ namespace RelicRepair
         {
             level = index;
             touched = total = precisionRemaining = 0;
+            brushBlockedUntil = 0f;
             brush = MuseumHud.Brush.Standard;
             EndStroke();
             mode = ScreenMode.Workshop;
@@ -90,7 +92,10 @@ namespace RelicRepair
                 if (precisionOnly[i])
                 {
                     precisionRemaining++;
-                    pixels[i] = new Color32((byte)(grit * .55f), (byte)(grit * .86f), (byte)(grit + 64), 255);
+                    bool stripe = (x + y) % 8 < 3;
+                    pixels[i] = stripe
+                        ? new Color32(164, 204, 218, 255)
+                        : new Color32(40, 76, 108, 255);
                 }
                 else pixels[i] = new Color32(grit, (byte)(grit * .76f), (byte)(grit * .54f), 255);
             }
@@ -174,7 +179,11 @@ namespace RelicRepair
             {
                 int dx = x - cx, dy = y - cy, index = y * Size + x;
                 if (dx * dx + dy * dy > radius * radius || !eligible[index] || cleared[index]) continue;
-                if (precisionOnly[index] && brush != MuseumHud.Brush.Detail) continue;
+                if (precisionOnly[index] && brush != MuseumHud.Brush.Detail)
+                {
+                    brushBlockedUntil = Time.unscaledTime + 1.5f;
+                    continue;
+                }
                 cleared[index] = true;
                 if (precisionOnly[index]) precisionRemaining--;
                 pixels[index] = clean[index];
@@ -213,7 +222,7 @@ namespace RelicRepair
             }
             else
             {
-                MuseumHud.Action action = hud.Workshop(level, Percent, mode == ScreenMode.Complete, brush, precisionRemaining > 0);
+                MuseumHud.Action action = hud.Workshop(level, Percent, mode == ScreenMode.Complete, brush, precisionRemaining, Time.unscaledTime < brushBlockedUntil);
                 if (action == MuseumHud.Action.Gallery) ShowGallery();
                 else if (action == MuseumHud.Action.Retry) StartLevel(level);
                 else if (action == MuseumHud.Action.Next) StartLevel(level + 1);
@@ -227,11 +236,13 @@ namespace RelicRepair
         private void SelectBrush(MuseumHud.Brush selected)
         {
             brush = selected;
+            brushBlockedUntil = 0f;
             EndStroke();
         }
 
         private void OnDestroy()
         {
+            hud?.Release();
             if (surface != null) Destroy(surface);
             if (material != null) Destroy(material);
         }

@@ -15,7 +15,7 @@ MonoBehaviour:
   title: Paint in 3D/Unlit Alpha
   target: {fileID: 4800000, guid: 1d0a640c19ee2ce4a847b01951ebf568, type: 3}
   variantHash: 829894666
-  projectHash: -284236704
+  projectHash: -1845059208
   variants:
   - Pipe: 0
     Code: "//<HASH>829894666</HASH>\n////////////////////////////////////////\n//

@@ -57,3 +57,23 @@ Try Mosaic Tile. Select Wide and swipe through normal dirt and the blue strip in
 - Teach the brush swap with one short objective on Mosaic Tile and verify that the deposits are legible without relying solely on color.
 - Give the gallery recognizable artifact thumbnails and improve the restoration feedback with brush audio and a reveal animation.
 - Test brush choices, HUD readability, restart and unlock persistence on Android. Record the build only after the interaction feels responsive on the phone.
+
+## Pass 5 - Gallery previews and brush guidance
+
+- Each gallery card shows the artifact silhouette. Restored cards show the finished colors and design.
+- The gallery and cleaning surface use the same outline and finish rules. Square thumbnails are generated once at startup, cached and released when the Workshop closes.
+- Precision deposits use contrasting stripes as well as color. The hint changes when you select Detail, and hitting a striped deposit with the wrong brush briefly shows a blocked-tool message.
+- Unity 6000.4.4f1 compiled the updated workspace copy. The new gallery, teaching flow, and phone layout still need an interactive pass.
+
+### What to learn and defend
+
+The gallery is a preview of the same artifact data that drives gameplay. If you change the outline of the vase, its gallery icon and cleanable shape change together. We generate the thumbnail once instead of rebuilding it whenever Unity redraws the menu.
+
+The striped pattern says which dirt is special and the hint says what to do about it. The warning is shown only when a brush stamp actually reaches an uncleared patch that requires Detail. Compare a swipe that misses the deposit with one that hits it.
+
+### First Android build checklist
+
+1. In Unity, open Assets/RelicRepair/Scenes/Workshop.unity and press Play. Reach Mosaic Tile, or use its card if already unlocked.
+2. Try Wide across the striped dirt. Check that the warning appears and the stripes remain. Switch to Detail, pass 95%, then check the finished thumbnail in the gallery.
+3. Once that Editor check passes, select Android under File > Build Profiles, include Workshop and use Build And Run for an APK on a connected test phone. Use a Development Build for profiling.
+4. On the phone, check gallery text, tap targets and spacing, fast and slow swipes, the Detail swap, the 95% reveal, retry, and saved unlocks after killing and reopening the app. Fix blockers before recording the showcase.
