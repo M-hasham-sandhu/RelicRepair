@@ -4,7 +4,22 @@ namespace RelicRepair
 {
     internal sealed class MuseumHud
     {
-        internal enum Action { None, Gallery, Retry, Next }
+        internal enum Action { None, Gallery, Retry, Next, Detail, Standard, Wide }
+        internal enum Brush { Detail, Standard, Wide }
+        private const float LayoutWidth = 360;
+        private const float LayoutHeight = 640;
+        private const float WorkshopTop = 139;
+        private const float ToolbarTop = 486;
+
+        private static float LayoutScale => Mathf.Min(Screen.width / LayoutWidth, Screen.height / LayoutHeight);
+
+        internal static bool IsArtifactArea(Vector2 screenPoint)
+        {
+            float scale = LayoutScale;
+            float x = (screenPoint.x - (Screen.width - LayoutWidth * scale) / 2f) / scale;
+            float y = (Screen.height - screenPoint.y - (Screen.height - LayoutHeight * scale) / 2f) / scale;
+            return x >= 0 && x <= LayoutWidth && y >= WorkshopTop && y < ToolbarTop;
+        }
         private static readonly Color Background = new(.045f, .07f, .11f);
         private static readonly Color Panel = new(.085f, .135f, .18f);
         private static readonly Color Mint = new(.53f, .89f, .80f);
@@ -26,7 +41,7 @@ namespace RelicRepair
         internal void Begin()
         {
             oldMatrix = GUI.matrix;
-            float scale = Mathf.Min(Screen.width / 360f, Screen.height / 640f);
+            float scale = LayoutScale;
             GUI.matrix = Matrix4x4.TRS(
                 new Vector3((Screen.width - 360 * scale) / 2, (Screen.height - 640 * scale) / 2, 0),
                 Quaternion.identity, new Vector3(scale, scale, 1));
@@ -80,17 +95,17 @@ namespace RelicRepair
             return selected;
         }
 
-        internal Action Workshop(int level, int percent, bool complete)
+        internal Action Workshop(int level, int percent, bool complete, Brush selected, bool hasPrecisionDirt)
         {
             var artifact = ArtifactCatalog.Levels[level];
-            Draw(new Rect(0, 0, 360, 139), Background);
+            Draw(new Rect(0, 0, LayoutWidth, WorkshopTop), Background);
             GUI.Label(new Rect(22, 19, 316, 24), artifact.Collection.ToUpperInvariant() + $"  /  {level + 1:00}", detail);
             GUI.Label(new Rect(20, 44, 321, 43), artifact.Name, title);
             GUI.Label(new Rect(22, 91, 316, 22), complete ? $"Fully revealed   /   {percent}% cleaned" : $"{percent}% cleaned   /   Goal {ArtifactCatalog.CompletionPercent}%", subtitle);
             Draw(new Rect(22, 120, 316, 5), Panel);
             Draw(new Rect(22, 120, 316 * percent / 100f, 5), Mint);
 
-            Draw(new Rect(0, 526, 360, 114), Background);
+            Draw(new Rect(0, ToolbarTop, LayoutWidth, LayoutHeight - ToolbarTop), Background);
             if (complete)
             {
                 bool final = level + 1 == ArtifactCatalog.Levels.Length;
@@ -101,7 +116,11 @@ namespace RelicRepair
             }
             else
             {
-                GUI.Label(new Rect(22, 534, 316, 24), "Drag across the artifact to remove dirt.", detail);
+                GUI.Label(new Rect(22, 489, 316, 24),
+                    hasPrecisionDirt ? "Blue deposits need the Detail brush." : "Drag across the artifact to clean it.", detail);
+                if (Press(new Rect(20, 518, 100, 40), "Detail", Panel, selected == Brush.Detail)) return Action.Detail;
+                if (Press(new Rect(130, 518, 100, 40), "Standard", Panel, selected == Brush.Standard)) return Action.Standard;
+                if (Press(new Rect(240, 518, 100, 40), "Wide", Panel, selected == Brush.Wide)) return Action.Wide;
                 if (Press(new Rect(20, 570, 151, 46), "Gallery", Panel)) return Action.Gallery;
                 if (Press(new Rect(189, 570, 151, 46), "Restart", Panel)) return Action.Retry;
             }

@@ -38,3 +38,22 @@ Install Android Build Support, the Android SDK and NDK, and OpenJDK through Unit
 ## Asset credits
 
 Button and checkmark artwork from [Kenney UI Pack](https://kenney.nl/assets/ui-pack), licensed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Pass 4 - Brush choices and detail deposits
+
+- Added a workshop toolbar with Detail, Standard and Wide brushes. A gold button shows the active tool. Wide clears large patches quickly, Standard uses the artifact's original brush radius, and Detail uses a smaller radius.
+- The first two artifacts teach free cleaning. Starting with Mosaic Tile, blue deposits respond only to Detail. The completion threshold remains 95%. Retry starts with a fresh surface and Standard selected.
+- Canvas scaling and input now share the same work area bounds. Changing brush ends the previous stroke. This prevents the tool change from connecting two unrelated drag points.
+- Unity 6000.4.4f1 compiled this in the workspace copy. Brush balance, on-device touch, and the new HUD still need hands-on validation.
+
+### What to learn and defend
+
+Think of each pixel as having three questions: is it on the artifact, is it already clear, and does it require the Detail brush? Only pixels that pass all three checks change state and count toward progress. This is the same score as before with one extra rule. The brush radius also controls how far apart intermediate stamps are placed, so a fast drag with the small tool still produces a continuous mark.
+
+Try Mosaic Tile. Select Wide and swipe through normal dirt and the blue strip in one motion. Confirm that the normal dirt clears and the blue remains. Switch to Detail and clear the same strip. Then retry and confirm the surface resets. In an interview, explain how the tools give the player a reason to switch and how the shared screen bounds keep a tap on the toolbar from painting behind it.
+
+### Next presentation pass
+
+- Teach the brush swap with one short objective on Mosaic Tile and verify that the deposits are legible without relying solely on color.
+- Give the gallery recognizable artifact thumbnails and improve the restoration feedback with brush audio and a reveal animation.
+- Test brush choices, HUD readability, restart and unlock persistence on Android. Record the build only after the interaction feels responsive on the phone.

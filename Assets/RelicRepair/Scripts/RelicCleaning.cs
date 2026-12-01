@@ -19,6 +19,9 @@ namespace RelicRepair
         private readonly Color32[] clean = new Color32[Size * Size];
         private readonly bool[] eligible = new bool[Size * Size];
         private readonly bool[] cleared = new bool[Size * Size];
+        private readonly bool[] precisionOnly = new bool[Size * Size];
+        private int precisionRemaining;
+        private MuseumHud.Brush brush = MuseumHud.Brush.Standard;
         private int level;
         private int completed;
         private int total;
@@ -31,6 +34,12 @@ namespace RelicRepair
 
         private ArtifactCatalog.Artifact Current => ArtifactCatalog.Levels[level];
         private int Percent => total == 0 ? 0 : 100 * touched / total;
+        private int BrushRadius => brush switch
+        {
+            MuseumHud.Brush.Detail => 4,
+            MuseumHud.Brush.Wide => Current.Brush + 6,
+            _ => Current.Brush
+        };
         private int Unlocked => Mathf.Min(completed + 1, ArtifactCatalog.Levels.Length);
 
         private void Awake()
@@ -55,7 +64,8 @@ namespace RelicRepair
         private void StartLevel(int index)
         {
             level = index;
-            touched = total = 0;
+            touched = total = precisionRemaining = 0;
+            brush = MuseumHud.Brush.Standard;
             EndStroke();
             mode = ScreenMode.Workshop;
             plaque.enabled = true;
@@ -67,6 +77,8 @@ namespace RelicRepair
                 float v = (y + .5f) / Size * 2 - 1;
                 eligible[i] = ArtifactCatalog.Contains(Current.Outline, u, v);
                 cleared[i] = false;
+                precisionOnly[i] = eligible[i] && index >= 2
+                    && Mathf.Abs(u - .13f * Mathf.Sin(v * 5f + index)) < .115f;
                 if (!eligible[i])
                 {
                     pixels[i] = new Color32(0, 0, 0, 0);
@@ -75,7 +87,12 @@ namespace RelicRepair
                 total++;
                 clean[i] = ArtifactCatalog.Finish(Current, u, v);
                 byte grit = (byte)(55 + 55 * Mathf.PerlinNoise(x * .13f + level * 9, y * .11f));
-                pixels[i] = new Color32(grit, (byte)(grit * .76f), (byte)(grit * .54f), 255);
+                if (precisionOnly[i])
+                {
+                    precisionRemaining++;
+                    pixels[i] = new Color32((byte)(grit * .55f), (byte)(grit * .86f), (byte)(grit + 64), 255);
+                }
+                else pixels[i] = new Color32(grit, (byte)(grit * .76f), (byte)(grit * .54f), 255);
             }
             Upload();
         }
@@ -110,7 +127,7 @@ namespace RelicRepair
 
         private static bool IsWorkArea(Vector2 point)
         {
-            return point.y > Screen.height * .18f && point.y < Screen.height * .76f;
+            return MuseumHud.IsArtifactArea(point);
         }
 
         private void EndStroke()
@@ -136,7 +153,7 @@ namespace RelicRepair
 
             int before = touched;
             int steps = hasPrevious
-                ? Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(previous, point) / (Current.Brush * .5f)))
+                ? Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(previous, point) / (BrushRadius * .5f)))
                 : 1;
             for (int i = 1; i <= steps; i++)
                 Stamp(hasPrevious ? Vector2.Lerp(previous, point, (float)i / steps) : point);
@@ -151,13 +168,15 @@ namespace RelicRepair
         private void Stamp(Vector2 point)
         {
             int cx = Mathf.RoundToInt(point.x), cy = Mathf.RoundToInt(point.y);
-            int radius = Current.Brush;
+            int radius = BrushRadius;
             for (int y = Mathf.Max(0, cy - radius); y <= Mathf.Min(Size - 1, cy + radius); y++)
             for (int x = Mathf.Max(0, cx - radius); x <= Mathf.Min(Size - 1, cx + radius); x++)
             {
                 int dx = x - cx, dy = y - cy, index = y * Size + x;
                 if (dx * dx + dy * dy > radius * radius || !eligible[index] || cleared[index]) continue;
+                if (precisionOnly[index] && brush != MuseumHud.Brush.Detail) continue;
                 cleared[index] = true;
+                if (precisionOnly[index]) precisionRemaining--;
                 pixels[index] = clean[index];
                 touched++;
             }
@@ -194,12 +213,21 @@ namespace RelicRepair
             }
             else
             {
-                MuseumHud.Action action = hud.Workshop(level, Percent, mode == ScreenMode.Complete);
+                MuseumHud.Action action = hud.Workshop(level, Percent, mode == ScreenMode.Complete, brush, precisionRemaining > 0);
                 if (action == MuseumHud.Action.Gallery) ShowGallery();
                 else if (action == MuseumHud.Action.Retry) StartLevel(level);
                 else if (action == MuseumHud.Action.Next) StartLevel(level + 1);
+                else if (action == MuseumHud.Action.Detail) SelectBrush(MuseumHud.Brush.Detail);
+                else if (action == MuseumHud.Action.Standard) SelectBrush(MuseumHud.Brush.Standard);
+                else if (action == MuseumHud.Action.Wide) SelectBrush(MuseumHud.Brush.Wide);
             }
             hud.End();
+        }
+
+        private void SelectBrush(MuseumHud.Brush selected)
+        {
+            brush = selected;
+            EndStroke();
         }
 
         private void OnDestroy()
